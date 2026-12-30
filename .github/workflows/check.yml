@@ -1,0 +1,141 @@
+name: SQL Toolkit verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+        python: ['3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install . "./platform[excel,test]" hatchling
+      - name: Install Graphviz, for the image tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends graphviz
+      - run: python -m pytest -q tests
+      - run: python -m pytest -q
+        working-directory: platform
+      - run: python -m hatchling build
+      - run: python -m hatchling build
+        working-directory: platform
+      - name: Smoke-test the built wheels outside the checkout
+        shell: python
+        run: |
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          repository = Path.cwd()
+          wheels = [*repository.glob("dist/*.whl"), *repository.glob("platform/dist/*.whl")]
+          assert len(wheels) == 2, wheels
+          with tempfile.TemporaryDirectory() as work:
+              environment = Path(work) / "venv"
+              subprocess.run([sys.executable, "-m", "venv", environment], check=True)
+              binaries = environment / ("Scripts" if os.name == "nt" else "bin")
+              extension = ".exe" if os.name == "nt" else ""
+              python = binaries / f"python{extension}"
+              subprocess.run([python, "-m", "pip", "install", *wheels], cwd=work, check=True)
+              cli = binaries / f"sql-toolkit{extension}"
+              subprocess.run([cli, "--help"], cwd=work, check=True)
+              design_csv = Path(work) / "people.csv"
+              design_csv.write_text("ColumnName;DataType;IsPK\nid;INT;1\n", encoding="utf-8")
+              subprocess.run([cli, "convert", "-i", design_csv, "--schema", "dbo", "-o", "table.sql"], cwd=work, check=True)
+              subprocess.run([cli, "sort", "-i", "table.sql", "-o", "ordered.sql"], cwd=work, check=True)
+              subprocess.run([cli, "erd", "-i", "ordered.sql", "-o", "schema.mmd"], cwd=work, check=True)
+              subprocess.run([cli, "doctor"], cwd=work, check=True)
+              toolkit = binaries / f"sqltoolkit{extension}"
+              design = repository / "platform" / "examples" / "design.csv"
+              subprocess.run([toolkit, "import-design", design, "-o", "schema.json"], cwd=work, check=True)
+              subprocess.run([toolkit, "validate", "schema.json"], cwd=work, check=True)
+              audit = repository / "dist" / "package-audit.json"
+              subprocess.run([toolkit, "package-audit", *wheels, "-o", audit], cwd=work, check=True)
+              subprocess.run([toolkit, "receipt", "plan", "schema.json", "-o", "receipt.json"], cwd=work, check=True)
+              subprocess.run([toolkit, "verify-receipt", "receipt.json", "plan", "schema.json"], cwd=work, check=True)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: |
+            dist/*
+            platform/dist/*
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SQLTK_POSTGRES_CONTAINER: sqltoolkit-postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . './platform[excel,test]'
+      - name: Start disposable PostgreSQL
+        run: |
+          docker run --detach --rm --name "$SQLTK_POSTGRES_CONTAINER" --network none \
+            -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for attempt in {1..30}; do
+            if docker exec "$SQLTK_POSTGRES_CONTAINER" pg_isready -h 127.0.0.1 -U postgres; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$SQLTK_POSTGRES_CONTAINER"
+          exit 1
+      - run: python -m pytest -q platform/tests/test_postgres.py platform/tests/test_delivery.py
+      - name: Create and use the tables written by convert
+        env:
+          SQLTK_PSQL: docker exec -i sqltoolkit-postgres psql -U postgres -q -v ON_ERROR_STOP=1
+        run: python -m pytest -q tests/test_convert.py
+      - name: Stop disposable PostgreSQL
+        if: always()
+        run: docker stop "$SQLTK_POSTGRES_CONTAINER" || true
+
+  mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . './platform[excel,test]'
+      - name: Start disposable MySQL
+        run: |
+          docker run --detach --rm --name sqltoolkit-mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+          for attempt in {1..60}; do
+            if docker exec sqltoolkit-mysql mysql -h 127.0.0.1 -uroot -e 'SELECT 1'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs sqltoolkit-mysql
+          exit 1
+      - name: Create and use the tables written by convert
+        env:
+          SQLTK_MYSQL: docker exec -i sqltoolkit-mysql mysql -uroot
+        run: python -m pytest -q tests/test_convert.py
+      - name: Stop disposable MySQL
+        if: always()
+        run: docker stop sqltoolkit-mysql || true
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag sqltoolkit-ci .
+      - name: Smoke-test both commands without network access
+        run: |
+          docker run --rm --network none sqltoolkit-ci import-design /opt/sqltoolkit/platform/examples/design.csv
+          docker run --rm --network none --entrypoint sql-toolkit sqltoolkit-ci --help

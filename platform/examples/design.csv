@@ -1,0 +1,5 @@
+table,column,type,nullable,primary_key
+customers,id,INTEGER,false,true
+customers,name,TEXT,false,false
+orders,id,INTEGER,false,true
+orders,total,DECIMAL(10),false,false

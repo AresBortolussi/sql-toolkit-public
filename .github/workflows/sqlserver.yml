@@ -1,0 +1,26 @@
+name: SQL Server real integration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: sqlserver-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sqlserver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . './platform[excel,test]' 'pymssql==2.3.13'
+      - name: Start disposable Microsoft SQL Server Developer Edition
+        run: python scripts/start_sqlserver_ci.py
+      - name: Run T-SQL renderer checks and real-server cycle/constraint tests
+        run: python -m pytest -q platform/tests/test_sqlserver.py platform/tests/test_delivery.py
+      - name: Create and use the tables written by convert
+        run: python -m pytest -q tests/test_convert.py
+      - name: Stop disposable SQL Server
+        if: always()
+        run: docker stop sql-toolkit-sqlserver || true

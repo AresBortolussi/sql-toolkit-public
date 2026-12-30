@@ -1,0 +1,11 @@
+services:
+  toolkit:
+    build: .
+    image: sqltoolkit:development
+    working_dir: /work
+    volumes:
+      - ./:/work
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp

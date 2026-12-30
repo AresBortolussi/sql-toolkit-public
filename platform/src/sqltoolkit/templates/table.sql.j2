@@ -1,0 +1,5 @@
+{% macro create_table(table) -%}
+CREATE TABLE {{ table.name }} (
+  {{ table.definitions | join(',\n  ') }}
+);
+{%- endmacro %}

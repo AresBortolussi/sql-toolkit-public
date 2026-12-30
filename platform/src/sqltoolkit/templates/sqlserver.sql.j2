@@ -1,0 +1,11 @@
+{% from "table.sql.j2" import create_table %}
+-- SQL Toolkit: review before execution. No connection or execution is performed.
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+{% for table in tables %}
+{{ create_table(table) }}
+{% endfor %}
+{% for statement in foreign_keys %}
+{{ statement }}
+{% endfor %}
+COMMIT TRANSACTION;

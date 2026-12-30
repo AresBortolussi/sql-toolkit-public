@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sql-toolkit"
+version = "4.0.0a1"
+description = "CLI offline per schemi SQL: conversione da Excel e CSV, ordinamento del DDL, diagrammi ERD e template Excel."
+authors = [{ name = "Ares Bortolussi" }]
+readme = "README.md"
+license = { text = "All rights reserved. Ask before use: ares.bortolussi@gmail.com" }
+requires-python = ">=3.11"
+keywords = ["sql", "database", "erd", "ddl", "schema"]
+
+dependencies = [
+    "rich>=13.7",
+    "typer>=0.12",
+    "sqlglot>=23.0",
+    "openpyxl>=3.1",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+sql-toolkit = "interface.cli_headless:app"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "types-PyYAML",
+    "types-openpyxl",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "core",
+    "interface",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501",  # line too long (gestito da formatter)
+    "N999",  # invalid module name (nomi italiani)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]  # assert OK nei test
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+exclude = [
+    "tests/",
+    "scripts/",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["interface", "core"]
+omit = ["tests/*", "scripts/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 35

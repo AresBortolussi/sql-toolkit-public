@@ -1,0 +1,10 @@
+{% from "table.sql.j2" import create_table %}
+-- Review-only DDL; no automatic execution.
+BEGIN;
+{% for table in tables %}
+{{ create_table(table) }}
+{% endfor %}
+{% for statement in foreign_keys %}
+{{ statement }}
+{% endfor %}
+COMMIT;

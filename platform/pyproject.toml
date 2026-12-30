@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sqltoolkit-platform"
+version = "0.5.0a1"
+description = "Offline database schema design, validation, dependency planning and review."
+license = {text = "All rights reserved. Ask before use: ares.bortolussi@gmail.com"}
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6,<3.0", "sqlglot>=30,<31", "jinja2>=3.1,<4"]
+
+[project.optional-dependencies]
+excel = ["openpyxl==3.1.5", "defusedxml>=0.7.1,<1"]
+sqlserver = ["pymssql>=2.3.13,<3"]
+test = ["pytest>=8,<10", "hypothesis>=6,<7"]
+
+[project.scripts]
+sqltoolkit = "sqltoolkit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sqltoolkit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true

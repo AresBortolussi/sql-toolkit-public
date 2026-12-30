@@ -1,0 +1,46 @@
+# .dockerignore — SQL Toolkit v2.0
+# File/cartelle esclusi dal contesto di build Docker
+
+# Ambiente virtuale locale
+.venv/
+venv/
+env/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Dati locali non da includere nell'immagine
+logs/
+outputs/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Git
+.git/
+.gitignore
+
+# Test
+tests/
+
+# Editor e IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# File temporanei
+*.tmp
+*.bak
+*.orig
+
+dist/
+**/dist/
+.hypothesis/

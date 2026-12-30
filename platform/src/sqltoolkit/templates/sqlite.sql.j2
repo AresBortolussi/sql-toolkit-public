@@ -1,0 +1,8 @@
+{% from "table.sql.j2" import create_table %}
+-- SQL Toolkit: reviewed schema only; no automatic execution.
+PRAGMA foreign_keys=ON;
+BEGIN;
+{% for table in tables %}
+{{ create_table(table) }}
+{% endfor %}
+COMMIT;

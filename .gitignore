@@ -1,0 +1,58 @@
+# SQL Toolkit — .gitignore
+# Generato: 2026-02-19
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Virtual environments ─────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.env
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── Output generati dal toolkit ───────────────────────────────────────────────
+out/
+DIST_*/
+OUTPUT_DIAGRAMS/
+output_excel/
+
+# ── Input utente (non versionare dati sensibili) ─────────────────────────────
+inputs/*.xlsx
+inputs/*.xls
+inputs/*.csv
+inputs/sql/**/*.sql
+inputs/db_design/
+
+# ── File temporanei e IDE ─────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+Thumbs.db
+.DS_Store
+*.swp
+*.swo
+
+# ── Test smoke ────────────────────────────────────────────────────────────────
+smoke_test.py
+
+# ── Secrets ───────────────────────────────────────────────────────────────────
+*.env
+secrets/
